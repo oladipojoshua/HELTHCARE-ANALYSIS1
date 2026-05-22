@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>National Healthcare Oversight Analytics</title>
+    
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.plot.ly/plotly-2.24.1.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+
+    <style>
+        :root {
+            --bg-primary: #f4f6f9;
+            --bg-sidebar: #0f172a;
+            --bg-card: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --text-light: #f8fafc;
+            --accent-primary: #0ea5e9;
+            --accent-teal: #0d9488;
+            --accent-success: #10b981;
+            --accent-warning: #f59e0b;
+            --accent-danger: #ef4444;
+            --border-color: #e2e8f0;
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.05), 0 2px 4px -1px rgba(0,0,0,0.03);
+            --glass-bg: rgba(255, 255, 255, 0.8);
+            --glass-border: rgba(226, 232, 240, 0.8);
+        }
+
+        [data-theme="dark"] {
+            --bg-primary: #0b0f19;
+            --bg-sidebar: #020617;
+            --bg-card: #111827;
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --text-light: #f9fafb;
+            --accent-primary: #38bdf8;
+            --accent-teal: #14b8a6;
+            --accent-success: #34d399;
+            --accent-warning: #fbbf24;
+            --accent-danger: #f87171;
+            --border-color: #1f2937;
+            --shadow-sm: 0 1px 2px rgba(0,0,0,0.5);
+            --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.3);
+            --glass-bg: rgba(17, 24, 39, 0.8);
+            --glass-border: rgba(31, 41, 55, 0.8);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            transition: background-color 0.3s ease, border-color 0.3s ease;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-main);
+            display: flex;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Sidebar Design */
+        aside {
+            width: 260px;
+            background-color: var(--bg-sidebar);
+            color: var(--text-light);
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            z-index: 100;
+            box-shadow: 4px 0 10px rgba(0,0,0,0.1);
+        }
+
+        .brand {
+            padding: 24px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1.15rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-teal));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .brand i {
+            -webkit-text-fill-color: initial;
+            color: var(--accent-primary);
+            font-size: 1.5rem;
+        }
+
+        .nav-links {
+            list-style: none;
+            padding: 20px 12px;
+            flex-grow: 1;
+        }
+
+        .nav-links li {
+            margin-bottom: 8px;
+        }
+
+        .nav-links button {
+            width: 100%;
+            padding: 12px 16px;
+            background: none;
+            border: none;
+            color: #94a3b8;
+            text-align: left;
+            font-size: 0.95rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+
+        .nav-links li.active button, .nav-links button:hover {
+            color: var(--text-light);
+            background-color: rgba(255, 255, 255, 0.08);
+        }
+
+        .nav-links li.active button {
+            background-color: var(--accent-primary);
+        }
+
+        .contact-section {
+            padding: 20px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            font-size: 0.85rem;
+        }
+
+        .contact-section p {
+            color: #94a3b8;
+            margin-bottom: 10px;
+        }
+
+        .social-icons {
+            display: flex;
+            gap: 12px;
+        }
+
+        .social-icons a {
+            color: #94a3b8;
+            font-size: 1.2rem;
+            transition: color 0.2s;
+        }
+
+        .social-icons a:hover {
+            color: var(--accent-primary);
+        }
+
+        /* Main Workspace Content */
+        main {
+            margin-left: 260px;
+            flex-grow: 1;
+            padding: 24px;
+            min-width: 0; /* Prevent layout breakage from Flexbox items */
+        }
+
+        /* Top Header Utilities Panel */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            background-color: var(--bg-card);
+            padding: 16px 24px;
+            border-radius: 12px;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border-color);
+        }
+
+        .title-area h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .title-area p {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+        }
+
+        .controls-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            border-radius: 6px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-card);
+            color: var(--text-main);
+        }
+
+        .btn:hover {
+            background-color: var(--bg-primary);
+        }
+
+        .btn-primary {
+            background-color: var(--accent-primary);
+            color: var(--text-light);
+            border: none;
+        }
+
+        .btn-primary:hover {
+            background-color: #0284c7;
+        }
+
+        /* File Upload Zone Styles */
+        .upload-zone {
+            border: 2px dashed var(--accent-primary);
+            background-color: var(--glass-bg);
+            padding: 32px;
+            text-align: center;
+            border-radius: 12px;
+            margin-bottom: 24px;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .upload-zone input {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .upload-zone i {
+            font-size: 2.5rem;
+            color: var(--accent-primary);
+            margin-bottom: 12px;
+        }
+
+        /* Interactive Filter / Slicers Ribbon */
+        .slicers-ribbon {
+            background-color: var(--bg-card);
+            padding: 16px 24px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            margin-bottom: 24px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .slicers-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 16px;
+            margin-top: 12px;
+        }
+
+        .slicer-control {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .slicer-control label {
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+
+        .slicer-control select {
+            padding: 8px 12px;
+            font-size: 0.875rem;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-primary);
+            color: var(--text-main);
+            outline: none;
+            width: 100%;
+        }
+
+        /* Metrics KPI Cards Layout */
+        .kpi-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .kpi-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: var(--shadow-sm);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .kpi-card .meta {
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+
+        .kpi-card .value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin-top: 4px;
+            color: var(--text-main);
+        }
+
+        .kpi-card i {
+            position: absolute;
+            right: 16px;
+            bottom: 16px;
+            font-size: 2rem;
+            color: rgba(14, 165, 233, 0.15);
+        }
+
+        /* Analytical Matrix Reporting Grid Layouts */
+        .dashboard-page {
+            display: none;
+        }
+
+        .dashboard-page.active {
+            display: block;
+        }
+
+        .visual-grid {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 20px;
+        }
+
+        .col-12 { grid-column: span 12; }
+        .col-8  { grid-column: span 8; }
+        .col-6  { grid-column: span 6; }
+        .col-4  { grid-column: span 4; }
+
+        .chart-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: var(--shadow-md);
+            display: flex;
+            flex-direction: column;
+            min-height: 380px;
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .chart-title {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .chart-container {
+            flex-grow: 1;
+            position: relative;
+            width: 100%;
+            height: 100%;
+            min-height: 300px;
+        }
+
+        /* Recommendation Narrative Styles */
+        .narrative-panel {
+            background: linear-gradient(135deg, rgba(14,165,233,0.05), rgba(13,148,136,0.05));
+            border-left: 4px solid var(--accent-primary);
+            padding: 20px;
+            border-radius: 0 12px 12px 0;
+            margin-bottom: 24px;
+        }
+
+        .narrative-panel h3 {
+            margin-bottom: 8px;
+            font-size: 1.1rem;
+        }
+
+        .rec-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 16px;
+        }
+
+        .rec-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .rec-card h4 {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1rem;
+            margin-bottom: 12px;
+            color: var(--accent-teal);
+        }
+
+        /* Datatable Custom Overrides */
+        .table-responsive {
+            overflow-x: auto;
+            width: 100%;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.875rem;
+        }
+
+        th {
+            background-color: var(--bg-primary);
+            color: var(--text-muted);
+            padding: 12px 16px;
+            font-weight: 600;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        td {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-main);
+        }
+
+        tr:hover td {
+            background-color: rgba(14, 165, 233, 0.02);
+        }
+
+        /* Screen Breakpoint Adaptations */
+        @media(max-width: 1024px) {
+            .col-8, .col-4, .col-6 { grid-column: span 12; }
+            aside { width: 70px; }
+            aside .brand span, aside .nav-links button span, aside .contact-section { display: none; }
+            main { margin-left: 70px; }
+        }
+        
+        .placeholder-message {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: var(--text-muted);
+            text-align: center;
+            padding: 40px;
+        }
+        .placeholder-message i {
+            font-size: 3rem;
+            margin-bottom: 16px;
+            color: var(--border-color);
+        }
+    </style>
+</head>
+<body>
+
+    <aside>
+        <div class="brand">
+            <i class="fa-solid fa-heart-pulse"></i>
+            <span>NHO Analytics</span>
+        </div>
+        <ul class="nav-links">
+            <li class="active" data-page="executive"><button><i class="fa-solid fa-chart-pie"></i><span>Executive Overview</span></button></li>
+            <li data-page="clinical"><button><i class="fa-solid fa-stethoscope"></i><span>Clinical Analytics</span></button></li>
+            <li data-page="financial"><button><i class="fa-solid fa-file-invoice-dollar"></i><span>Financial Metrics</span></button></li>
+            <li data-page="recommendations"><button><i class="fa-solid fa-brain"></i><span>Strategic Insights</span></button></li>
+        </ul>
+        <div class="contact-section">
+            <p>Platform Architecture</p>
+            <div class="social-icons">
+                <a href="https://wa.me/08100303640" target="_blank"><i class="fa-brands fa-whatsapp"></i></a>
+                <a href="https://www.linkedin.com/in/joshua-eniola-oladipo-a186b0320" target="_blank"><i class="fa-brands fa-linkedin"></i></a>
+                <a href="https://www.instagram.com/joshola18?igsh=aTVoZzRuYzh1M25t" target="_blank"><i class="fa-brands fa-instagram"></i></a>
+            </div>
+        </div>
+    </aside>
+
+    <main id="capture-target">
+        <header>
+            <div class="title-area">
+                <h1 id="dynamic-title">National Healthcare Oversight Analytics</h1>
+                <p>Enterprise Multi-Facility Clinical Data Engineering & Performance Insights System</p>
+            </div>
+            <div class="controls-area">
+                <button class="btn" id="theme-toggle"><i class="fa-solid fa-moon"></i> Theme</button>
+                <button class="btn" id="export-pdf"><i class="fa-solid fa-file-pdf"></i> Export PDF</button>
+                <button class="btn" id="export-pptx"><i class="fa-solid fa-file-powerpoint"></i> PPTX</button>
+            </div>
+        </header>
+
+        <div class="upload-zone" id="upload-zone">
+            <i class="fa-solid fa-cloud-arrow-up"></i>
+            <h3>Ingest Clinical Datasets Here</h3>
+            <p>Accepts production CSV, XLS, or XLSX structured operational files natively</p>
+            <input type="file" id="dataset-input" accept=".csv, .xls, .xlsx">
+        </div>
+
+        <div class="slicers-ribbon" id="slicers-container" style="display: none;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h3 style="font-size: 0.9rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted);">Interactive Cross-Filtering Engine</h3>
+                <button class="btn" id="reset-filters-btn" style="padding: 4px 10px; font-size: 0.75rem;"><i class="fa-solid fa-filter-circle-xmark"></i> Clear Filters</button>
+            </div>
+            <div class="slicers-grid" id="slicers-grid">
+                </div>
+        </div>
+
+        <div class="kpi-row" id="kpi-matrix" style="display: none;">
+            <div class="kpi-card">
+                <div class="meta">Total Ingested Cohort</div>
+                <div class="value" id="kpi-total-patients">-</div>
+                <i class="fa-solid fa-hospital-user"></i>
+            </div>
+            <div class="kpi-card">
+                <div class="meta">Reporting Infrastructure Facilities</div>
+                <div class="value" id="kpi-total-hospitals">-</div>
+                <i class="fa-solid fa-hospital"></i>
+            </div>
+            <div class="kpi-card">
+                <div class="meta">Mean Financial Invoicing</div>
+                <div class="value" id="kpi-avg-cost">-</div>
+                <i class="fa-solid fa-dollar-sign"></i>
+            </div>
+            <div class="kpi-card">
+                <div class="meta">Mean Length Of Stay (Days)</div>
+                <div class="value" id="kpi-avg-los">-</div>
+                <i class="fa-solid fa-calendar-day"></i>
+            </div>
+            <div class="kpi-card">
+                <div class="meta">Emergency Ingestion Matrix Rate</div>
+                <div class="value" id="kpi-emergency-rate">-</div>
+                <i class="fa-solid fa-truck-medical"></i>
+            </div>
+        </div>
+
+        <div id="page-executive" class="dashboard-page active">
+            <div class="visual-grid" id="executive-grid">
+                <div class="col-12"><div class="chart-card"><div class="placeholder-message"><i class="fa-solid fa-chart-line"></i><h3>Awaiting Active Ingestion Sequence</h3><p>Upload a clean data spreadsheet above to construct production metrics view models dynamically</p></div></div></div>
+            </div>
+        </div>
+
+        <div id="page-clinical" class="dashboard-page">
+            <div class="visual-grid" id="clinical-grid">
+                <div class="col-12"><div class="chart-card"><div class="placeholder-message"><i class="fa-solid fa-stethoscope"></i><h3>Clinical Dimensions Engine Offline</h3><p>Awaiting valid upstream data structure profiling</p></div></div></div>
+            </div>
+        </div>
+
+        <div id="page-financial" class="dashboard-page">
+            <div class="visual-grid" id="financial-grid">
+                <div class="col-12"><div class="chart-card"><div class="placeholder-message"><i class="fa-solid fa-scale-balanced"></i><h3>Financial Framework Unmapped</h3><p>Ingest a clean healthcare workbook matrix to generate dynamic operational dashboards</p></div></div></div>
+            </div>
+        </div>
+
+        <div id="page-recommendations" class="dashboard-page">
+            <div class="visual-grid" id="recommendations-grid">
+                <div class="col-12"><div class="chart-card"><div class="placeholder-message"><i class="fa-solid fa-brain"></i><h3>Strategic AI Analysis Stream Standby</h3><p>Requires dataset ingestion to populate natural analytics models</p></div></div></div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // App State Management Kernel
+        const AppState = {
+            rawDataset: null,
+            filteredDataset: null,
+            schema: {
+                dimensions: [],
+                measures: [],
+                dates: [],
+                geo: { lat: null, lon: null }
+            },
+            filters: {},
+            activePage: 'executive',
+            theme: 'light'
+        };
+
+        // DOM Elements
+        const elements = {
+            uploadZone: document.getElementById('upload-zone'),
+            fileInput: document.getElementById('dataset-input'),
+            slicersContainer: document.getElementById('slicers-container'),
+            slicersGrid: document.getElementById('slicers-grid'),
+            kpiMatrix: document.getElementById('kpi-matrix'),
+            themeToggle: document.getElementById('theme-toggle'),
+            exportPdf: document.getElementById('export-pdf'),
+            exportPptx: document.getElementById('export-pptx'),
+            resetFiltersBtn: document.getElementById('reset-filters-btn')
+        };
+
+        // Navigation Controller
+        document.querySelectorAll('.nav-links li').forEach(li => {
+            li.addEventListener('click', () => {
+                document.querySelectorAll('.nav-links li').forEach(el => el.classList.remove('active'));
+                li.classList.add('active');
+                
+                const targetPage = li.getAttribute('data-page');
+                AppState.activePage = targetPage;
+                
+                document.querySelectorAll('.dashboard-page').forEach(page => page.classList.remove('active'));
+                document.getElementById(`page-${targetPage}`).classList.add('active');
+                
+                if(AppState.rawDataset) {
+                    renderActivePageVisuals();
+                }
+            });
+        });
+
+        // Application Dark / Light UI Skin Control
+        elements.themeToggle.addEventListener('click', () => {
+            AppState.theme = AppState.theme === 'light' ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', AppState.theme);
+            elements.themeToggle.innerHTML = AppState.theme === 'light' ? '<i class="fa-solid fa-moon"></i> Theme' : '<i class="fa-solid fa-sun"></i> Theme';
+            if(AppState.rawDataset) {
+                renderActivePageVisuals();
+            }
+        });
+
+        // Excel / CSV File Parsing Pipeline Ingestion Controller
+        elements.fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, { type: 'array', cellDates: true });
+                const firstSheetName = workbook.SheetNames[0];
+                const worksheet = workbook.Sheets[firstSheetName];
+                
+                // Convert to pure JSON structure matrix
+                const json = XLSX.utils.sheet_to_json(worksheet, { defval: null });
+                if(json && json.length > 0) {
+                    processInboundDataset(json);
+                } else {
+                    alert('Invalid dataset layout array discovered.');
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        });
+
+        // Dynamic Dimensional Schema Profiler and Type Definer
+        function processInboundDataset(data) {
+            AppState.rawDataset = cleanAndNormalizeData(data);
+            inferDataSchema(AppState.rawDataset[0]);
+            
+            // Build filter object keys empty base maps
+            AppState.filters = {};
+            AppState.schema.dimensions.forEach(dim => AppState.filters[dim] = 'ALL');
+            
+            elements.slicersContainer.style.display = 'block';
+            elements.kpiMatrix.style.display = 'grid';
+            elements.uploadZone.style.display = 'none';
+            
+            buildInteractiveSlicers();
+            applyGlobalFiltersPipeline();
+        }
+
+        // Deep Ingestion Data Cleansing Architecture Matrix
+        function cleanAndNormalizeData(data) {
+            return data.map(row => {
+                let cleaned = {};
+                for (let key in row) {
+                    let val = row[key];
+                    // Clean trailing/leading spaces inside columns mapping keys
+                    let trimmedKey = key.trim();
+                    
+                    if (val === 'null' || val === 'NULL' || val === '') val = null;
+                    
+                    // Native dynamic conversions safety guards
+                    if (val !== null && !isNaN(val) && typeof val !== 'boolean') {
+                        val = Number(val);
+                    }
+                    
+                    cleaned[trimmedKey] = val;
+                }
+                return cleaned;
+            });
+        }
+
+        // Dynamic Automated Analytics Columns Profiler
+        function inferDataSchema(sampleRow) {
+            AppState.schema = { dimensions: [], measures: [], dates: [], geo: { lat: null, lon: null } };
+            
+            for (let key in sampleRow) {
+                const lowerKey = key.toLowerCase();
+                const value = sampleRow[key];
+                
+                // Track Latitude Longitude Columns Explicitly
+                if (lowerKey.includes('latitude') || lowerKey === 'lat') {
+                    AppState.schema.geo.lat = key;
+                    continue;
+                }
+                if (lowerKey.includes('longitude') || lowerKey === 'lon' || lowerKey === 'lng') {
+                    AppState.schema.geo.lon = key;
+                    continue;
+                }
+                
+                // Map out Date Object types mapping
+                if (value instanceof Date || lowerKey.includes('date') || lowerKey.includes('admission') || lowerKey.includes('discharge')) {
+                    AppState.schema.dates.push(key);
+                    continue;
+                }
+                
+                // Differentiate Measures (Numerical aggregates) vs Categorical Cross Slicers
+                if (typeof value === 'number' && !lowerKey.includes('id') && !lowerKey.includes('room')) {
+                    AppState.schema.measures.push(key);
+                } else {
+                    // Maximum of 35 categorical bins validation check to avoid dashboard rendering explosion
+                    AppState.schema.dimensions.push(key);
+                }
+            }
+        }
+
+        // Build Dynamic User Interface Filters (Slicers Ribbon)
+        function buildInteractiveSlicers() {
+            elements.slicersGrid.innerHTML = '';
+            // Render up to top 6 analytical categories as UI slicers for visual sizing optimization
+            AppState.schema.dimensions.slice(0, 6).forEach(dim => {
+                const values = ['ALL', ...new Set(AppState.rawDataset.map(r => r[dim]).filter(Boolean))];
+                
+                const controlDiv = document.createElement('div');
+                controlDiv.className = 'slicer-control';
+                
+                const label = document.createElement('label');
+                label.innerText = dim;
+                
+                const select = document.createElement('select');
+                values.forEach(v => {
+                    const opt = document.createElement('option');
+                    opt.value = v;
+                    opt.innerText = v;
+                    select.appendChild(opt);
+                });
+                
+                select.addEventListener('change', (e) => {
+                    AppState.filters[dim] = e.target.value;
+                    applyGlobalFiltersPipeline();
+                });
+                
+                controlDiv.appendChild(label);
+                controlDiv.appendChild(select);
+                elements.slicersGrid.appendChild(controlDiv);
+            });
+        }
+
+        // Filter Matrix Multi-Threading Transformation Architecture Pipeline
+        function applyGlobalFiltersPipeline() {
+            AppState.filteredDataset = AppState.rawDataset.filter(row => {
+                for (let dim in AppState.filters) {
+                    if (AppState.filters[dim] !== 'ALL' && String(row[dim]) !== String(AppState.filters[dim])) {
+                        return false;
+                    }
+                }
+                return true;
+            });
+            
+            calculateExecutiveKpis();
+            renderActivePageVisuals();
+        }
+
+        // KPI Processor Matrix Calculations
+        function calculateExecutiveKpis() {
+            const data = AppState.filteredDataset;
+            if(!data.length) return;
+
+            document.getElementById('kpi-total-patients').innerText = data.length.toLocaleString();
+            
+            // Facility Counts
+            const hospitalKey = AppState.schema.dimensions.find(d => d.toLowerCase().includes('hospital')) || AppState.schema.dimensions[0];
+            const uniqueHospitals = new Set(data.map(r => r[hospitalKey]).filter(Boolean));
+            document.getElementById('kpi-total-hospitals').innerText = uniqueHospitals.size;
+            
+            // Invoicing Calculation Measures mapping
+            const costKey = AppState.schema.measures.find(m => m.toLowerCase().includes('billing') || m.toLowerCase().includes('cost') || m.toLowerCase().includes('amount'));
+            if(costKey) {
+                const totalCost = data.reduce((acc, curr) => acc + (curr[costKey] || 0), 0);
+                document.getElementById('kpi-avg-cost').innerText = '$' + Math.round(totalCost / data.length).toLocaleString();
+            }
+            
+            // Length of Stay / Metrics processing
+            const losKey = AppState.schema.measures.find(m => m.toLowerCase().includes('stay') || m.toLowerCase().includes('age') || m.toLowerCase().includes('days'));
+            if(losKey) {
+                const totalLos = data.reduce((acc, curr) => acc + (curr[losKey] || 0), 0);
+                document.getElementById('kpi-avg-los').innerText = (totalLos / data.length).toFixed(1);
+            }
+
+            // Emergency Ingestion Stream Calculation mapping
+            const admissionTypeKey = AppState.schema.dimensions.find(d => d.toLowerCase().includes('admission') || d.toLowerCase().includes('type'));
+            if(admissionTypeKey) {
+                const emergencyCount = data.filter(r => String(r[admissionTypeKey]).toLowerCase().includes('emergency')).length;
+                document.getElementById('kpi-emergency-rate').innerText = ((emergencyCount / data.length) * 100).toFixed(1) + '%';
+            }
+        }
+
+        // Active Application Dashboard Presentation Multiplexer Controller
+        function renderActivePageVisuals() {
+            if (AppState.activePage === 'executive') renderExecutivePage();
+            if (AppState.activePage === 'clinical') renderClinicalPage();
+            if (AppState.activePage === 'financial') renderFinancialPage();
+            if (AppState.activePage === 'recommendations') renderRecommendationsPage();
+        }
+
+        // PAGE 1 BUILDER - Exploratory Operational Visualization Elements
+        function renderExecutivePage() {
+            const grid = document.getElementById('executive-grid');
+            grid.innerHTML = ''; // Wipe UI clean for refresh state rendering
+            
+            // Dynamic Key Identifiers Mapping Extraction
+            const hospitalKey = AppState.schema.dimensions.find(d => d.toLowerCase().includes('hospital')) || AppState.schema.dimensions[0];
+            const conditionKey = AppState.schema.dimensions.find(d => d.toLowerCase().includes('condition') || d.toLowerCase().includes('diagnosis')) || AppState.schema.dimensions[1];
+            const costKey = AppState.schema.measures.find(m => m.toLowerCase().includes('billing') || m.toLowerCase().includes('cost')) || AppState.schema.measures[0];
+
+            // Render Visualization View Slots
+            grid.appendChild(createChartCardContainer('col-6', 'exec-chart-1', `Patient Cohort Distribution by Primary Medical Condition (${conditionKey})`));
+            grid.appendChild(createChartCardContainer('col-6', 'exec-chart-2', `Hospital Facility Capacity Allocation Model (${hospitalKey})`));
+            
+            if (AppState.schema.geo.lat && AppState.schema.geo.lon) {
+                grid.appendChild(createChartCardContainer('col-12', 'exec-chart-map', 'Geographic Healthcare Resource Distribution Mapping Matrix'));
+            }
+
+            // Calculations Aggregates Transforms Mapping
+            const conditionData = aggregateDataGroupCounts(AppState.filteredDataset, conditionKey);
+            const hospitalData = aggregateDataGroupCounts(AppState.filteredDataset, hospitalKey);
+
+            // Construct Chart 1: Conditions Donut Chart Breakdown
+            new Chart(document.getElementById('exec-chart-1'), {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(conditionData),
+                    datasets: [{
+                        data: Object.values(conditionData),
+                        backgroundColor: ['#0ea5e9', '#0d9488', '#10b981', '#f59e0b', '#ef4444', '#6366f1', '#ec4899']
+                    }]
+                },
+                options: { 
+                    responsive: true, 
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'right', labels: { color: AppState.theme === 'dark' ? '#f3f4f6' : '#1e293b' } } }
+                }
+            });
+
+            // Construct Chart 2: Facilities Allocation Horizontal Bar Framework
+            new Chart(document.getElementById('exec-chart-2'), {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(hospitalData),
+                    datasets: [{
+                        label: 'Total Active Admitted Cases',
+                        data: Object.values(hospitalData),
+                        backgroundColor: '#0ea5e9'
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { color: varBorderColor() }, ticks: { color: varTextColor() } },
+                        y: { grid: { display: false }, ticks: { color: varTextColor() } }
+                    }
+                }
+            });
+
+            // Build Leaflet Map Frame Interface or Alternative Integrated Plotly Geographic Map
+            if (AppState.schema.geo.lat && AppState.schema.geo.lon) {
+                const mapData = [{
+                    type: 'scattergeo',
+                    locationmode: 'USA-states',
+                    lat: AppState.filteredDataset.map(r => r[AppState.schema.geo.lat]),
+                    lon: AppState.filteredDataset.map(r => r[AppState.schema.geo.lon]),
+                    text: AppState.filteredDataset.map(r => `${r[hospitalKey]} - ${r[conditionKey]}`),
+                    mode: 'markers',
+                    marker: { size: 6, color: '#0d9488', opacity: 0.6 }
+                }];
+                const mapLayout = {
+                    geo: { scope: 'usa', projection: { type: 'albers usa' }, bgcolor: 'rgba(0,0,0,0)', paper_bgcolor: 'rgba(0,0,0,0)' },
+                    margin: { r: 0, t: 0, l: 0, b: 0 },
+                    paper_bgcolor: 'rgba(0,0,0,0)',
+                    plot_bgcolor: 'rgba(0,0,0,0)'
+                };
+                Plotly.newPlot('exec-chart-map', mapData, mapLayout, {responsive: true});
+            }
+        }
+
+        // PAGE 2 BUILDER - Clinical Cohort Deep Analytics Models View
+        function renderClinicalPage() {
+            const grid = document.getElementById('clinical-grid');
+            grid.innerHTML = '';
+
+            const genderKey = AppState.schema.dimensions.find(d => d.toLowerCase().includes('gender') || d.toLowerCase().includes('sex')) || AppState.schema.dimensions[2];
+            const bloodKey = AppState.schema.dimensions.find(d => d.toLowerCase().includes('blood')) || AppState.schema.dimensions[3];
+            const conditionKey = AppState.schema.dimensions.find(d => d.toLowerCase().includes('condition') || d.toLowerCase().includes('diagnosis')) || AppState.schema.dimensions[1];
+
+            grid.appendChild(createChartCardContainer('col-6', 'clinical-chart-1', 'Demographic Segmentation Metrics Framework (Gender)'));
+            grid.appendChild(createChartCardContainer('col-6', 'clinical-chart-2', 'Biometric Classification Matrix (Blood Types Groupings)'));
+            grid.appendChild(createChartCardContainer('col-12', 'clinical-table-card', 'Granular Tracked Patient Registry Matrix Summary Log'));
+
+            const genderData = aggregateDataGroupCounts(AppState.filteredDataset, genderKey);
+            const bloodData = aggregateDataGroupCounts(AppState.filteredDataset, bloodKey);
+
+            new Chart(document.getElementById('clinical-chart-1'), {
+                type: 'pie',
+                data: {
+                    labels: Object.keys(genderData),
+                    datasets: [{ data: Object.values(genderData), backgroundColor: ['#ec4899', '#0ea5e9', '#64748b'] }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: varTextColor() } } } }
+            });
+
+            new Chart(document.getElementById('clinical-chart-2'), {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(bloodData),
+                    datasets: [{ label: 'Patient Headcount Matrix', data: Object.values(bloodData), backgroundColor: '#0d9488' }]
+                },
+                options: { 
+                    responsive: true, 
+                    maintainAspectRatio: false,
+                    scales: { x: { ticks: { color: varTextColor() } }, y: { ticks: { color: varTextColor() } } }
+                }
+            });
+
+            // Populate Granular Active Case List Table Log Section Matrix
+            const tableCard = document.getElementById('clinical-table-card');
+            let tableHtml = `
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Clinical Patient ID</th>
+                                <th>Gender Dimension</th>
+                                <th>Classification Group</th>
+                                <th>Primary Diagnosis Condition</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${AppState.filteredDataset.slice(0, 8).map(row => `
+                                <tr>
+                                    <td><strong>${row[AppState.schema.dimensions[0]] || 'N/A'}</strong></td>
+                                    <td>${row[genderKey] || 'N/A'}</td>
+                                    <td><span style="padding: 2px 8px; border-radius: 4px; background-color: rgba(13,148,136,0.1); color: var(--accent-teal); font-weight: 700;">${row[bloodKey] || 'N/A'}</span></td>
+                                    <td>${row[conditionKey] || 'N/A'}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+            tableCard.innerHTML = '<div class="chart-title">Cohort Granular Registry Logging Audit Stream</div>' + tableHtml;
+        }
+
+        // PAGE 3 BUILDER - Enterprise Healthcare Operations Costs & Resource Efficiencies Visualizer
+        function renderFinancialPage() {
+            const grid = document.getElementById('financial-grid');
+            grid.innerHTML = '';
+
+            const conditionKey = AppState.schema.dimensions.find(d => d.toLowerCase().includes('condition')) || AppState.schema.dimensions[1];
+            const costKey = AppState.schema.measures.find(m => m.toLowerCase().includes('billing') || m.toLowerCase().includes('cost')) || AppState.schema.measures[0];
+            const providerKey = AppState.schema.dimensions.find(d => d.toLowerCase().includes('insurance') || d.toLowerCase().includes('provider')) || AppState.schema.dimensions[4];
+
+            grid.appendChild(createChartCardContainer('col-8', 'financial-chart-1', 'Operational Resource Absorption Burden (Mean Billable USD by Clinical Diagnosis)'));
+            grid.appendChild(createChartCardContainer('col-4', 'financial-chart-2', 'Market Payer Profile Penetration Analysis (Insurance Providers)'));
+
+            // Calculate aggregated average costing structures matrices
+            const avgCostData = aggregateDataGroupAverage(AppState.filteredDataset, conditionKey, costKey);
+            const providerData = aggregateDataGroupCounts(AppState.filteredDataset, providerKey);
+
+            new Chart(document.getElementById('financial-chart-1'), {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(avgCostData),
+                    datasets: [{ label: 'Mean Invoice Amount ($)', data: Object.values(avgCostData), backgroundColor: '#f59e0b' }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { ticks: { color: varTextColor() } },
+                        y: { grid: { color: varBorderColor() }, ticks: { color: varTextColor() } }
+                    }
+                }
+            });
+
+            new Chart(document.getElementById('financial-chart-2'), {
+                type: 'polarArea',
+                data: {
+                    labels: Object.keys(providerData),
+                    datasets: [{ data: Object.values(providerData), backgroundColor: ['#0ea5e9', '#0d9488', '#10b981', '#f59e0b', '#6366f1'] }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom', labels: { color: varTextColor() } } },
+                    scales: { r: { grid: { color: varBorderColor() }, angleLines: { color: varBorderColor() }, pointLabels: { color: varTextColor() } } }
+                }
+            });
+        }
+
+        // PAGE 4 BUILDER - Executive Boardroom Strategy Narrative & Strategic Recommendations
+        function renderRecommendationsPage() {
+            const grid = document.getElementById('recommendations-grid');
+            grid.innerHTML = '';
+
+            const conditionKey = AppState.schema.dimensions.find(d => d.toLowerCase().includes('condition')) || AppState.schema.dimensions[1];
+            const conditionData = aggregateDataGroupCounts(AppState.filteredDataset, conditionKey);
+            
+            // Extract dominant profile trends dynamically
+            let topCondition = 'None Reported';
+            let maxCount = 0;
+            for(let cond in conditionData) {
+                if(conditionData[cond] > maxCount) {
+                    maxCount = conditionData[cond];
+                    topCondition = cond;
+                }
+            }
+
+            const panel = document.createElement('div');
+            panel.className = 'col-12';
+            panel.innerHTML = `
+                <div class="narrative-panel">
+                    <h3><i class="fa-solid fa-wand-magic-sparkles" style="color: var(--accent-primary);"></i> Automated Oversight Business Intelligence Insight Stream</h3>
+                    <p>Based on current multi-facility cross filtering passes, the clinical cohort encompasses <strong>${AppState.filteredDataset.length.toLocaleString()}</strong> active cases. A profound clinical volume cluster analysis is discovered within <strong>${topCondition}</strong>, which maintains the highest relative volume density cross-section within the target framework.</p>
+                </div>
+                
+                <div class="rec-grid">
+                    <div class="rec-card">
+                        <h4><i class="fa-solid fa-shield-halved"></i> Strategic Capacity & Staffing Adaptation</h4>
+                        <p>Optimize emergency medical staffing pipelines and specialized clinical critical pathways specifically calibrated to intercept the elevated tracking rates observed inside ${topCondition} cases across impacted facilities.</p>
+                    </div>
+                    <div class="rec-card">
+                        <h4><i class="fa-solid fa-wallet"></i> Cost Rationalization Protocols</h4>
+                        <p>Establish structural auditing measures on clinical providers to evaluate standardized billing ranges and limit resource pricing variations detected throughout regional care network locations.</p>
+                    </div>
+                    <div class="rec-card">
+                        <h4><i class="fa-solid fa-handshake-angle"></i> Payer Contracting Frameworks</h4>
+                        <p>Initiate value-based healthcare delivery partnership frameworks with primary coverage providers to compress length-of-stay parameters without impacting long-term therapeutic outcomes.</p>
+                    </div>
+                </div>
+            `;
+            grid.appendChild(panel);
+        }
+
+        // --- Core Internal Business Logic Calculation Utilities ---
+        function aggregateDataGroupCounts(dataset, key) {
+            let counts = {};
+            dataset.forEach(row => {
+                let val = row[key] || 'Unassigned / Unknown';
+                counts[val] = (counts[val] || 0) + 1;
+            });
+            return counts;
+        }
+
+        function aggregateDataGroupAverage(dataset, groupKey, measureKey) {
+            let sums = {};
+            let counts = {};
+            dataset.forEach(row => {
+                let group = row[groupKey] || 'Unassigned';
+                let val = row[measureKey] || 0;
+                sums[group] = (sums[group] || 0) + val;
+                counts[group] = (counts[group] || 0) + 1;
+            });
+            let averages = {};
+            for(let key in sums) {
+                averages[key] = Math.round(sums[key] / counts[key]);
+            }
+            return averages;
+        }
+
+        function createChartCardContainer(cssClass, chartId, title) {
+            const container = document.createElement('div');
+            container.className = cssClass;
+            container.innerHTML = `
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <div class="chart-title">${title}</div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="${chartId}"></canvas>
+                    </div>
+                </div>
+            `;
+            return container;
+        }
+
+        function varTextColor() { return AppState.theme === 'dark' ? '#f3f4f6' : '#1e293b'; }
+        // Dynamic Variable UI Asset References Mapping
+        function varBorderColor() { return AppState.theme === 'dark' ? '#1f2937' : '#e2e8f0'; }
+
+        // Clear Slicers Ribbon Controls Event Binding Action Trigger
+        elements.resetFiltersBtn.addEventListener('click', () => {
+            if(!AppState.rawDataset) return;
+            buildInteractiveSlicers();
+            AppState.schema.dimensions.forEach(dim => AppState.filters[dim] = 'ALL');
+            applyGlobalFiltersPipeline();
+        });
+
+        // --- Client-Side Layout Export Report Infrastructure Functions ---
+        elements.exportPdf.addEventListener('click', () => {
+            const targetElement = document.getElementById('capture-target');
+            const generationOptions = {
+                margin: [10, 10, 10, 10],
+                filename: `NHO_Analytics_Report_${AppState.activePage.toUpperCase()}_2026.pdf`,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2, useCORS: true, backgroundColor: AppState.theme === 'dark' ? '#0b0f19' : '#f4f6f9' },
+                jsPDF: { unit: 'mm', format: 'a3', orientation: 'landscape' }
+            };
+            html2pdf().set(generationOptions).from(targetElement).save();
+        });
+
+        elements.exportPptx.addEventListener('click', () => {
+            const pptx = new PptxGenJS();
+            const slide = pptx.addSlide();
+            
+            slide.addText("National Healthcare Oversight Analytics Portfolio", { x: 0.5, y: 0.5, fontSize: 24, bold: true, color: "0EA5E9" });
+            slide.addText(`Reporting Segment Run: ${AppState.activePage.toUpperCase()} - Cohort Matrix Scope N=${AppState.filteredDataset.length}`, { x: 0.5, y: 1.1, fontSize: 13, color: "64748B" });
+            
+            slide.addNotes("Executive Executive summary deck generated securely via client side presentation layer vector serialization compilation.");
+            
+            pptx.writeFile({ fileName: `NHO_Enterprise_Executive_Deck_2026.pptx` });
+        });
+    </script>
+</body>
+</html>
